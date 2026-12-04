@@ -6,9 +6,15 @@
 
 ## 快速开始
 
-1. 在 WorkBuddy「专家·技能·连接器 → 技能」里点「上传技能」，选择本仓库打包的 zip；
-2. 在对话里说：`帮我做一个高一物理教师工作台，3 个班每班 45 人，深蓝配色`；
-3. 拿到两个文件：`教师工作台.html` + `使用说明.txt`，双击 HTML 即可用。
+
+下载技能包：https://github.com/kuizq/teacher-workbench-skill/releases/latest/download/workbench-prompt.zip
+
+在 WorkBuddy「专家·技能·连接器 → 技能」里点「上传技能」，选刚下载的 zip。
+
+在对话里说：帮我做一个高一物理教师工作台，3 个班每班 45 人，深蓝配色。
+
+拿到两个文件：教师工作台.html + 使用说明.txt，双击 HTML 即可用。
+
 
 也可以把它当普通提示词用：把 `SKILL.md` 全文贴给任何支持文件读写的 AI，再补一句你的五个参数。
 
