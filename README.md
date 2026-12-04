@@ -9,14 +9,19 @@
 
 下载技能包：https://github.com/kuizq/teacher-workbench-skill/releases/latest/download/workbench-prompt.zip
 
-在 WorkBuddy「专家·技能·连接器 → 技能」里点「上传技能」，选刚下载的 zip。
+这是一个标准 SKILL.md 技能包，不绑定任何平台。凡支持技能的智能体都能装：
 
-在对话里说：帮我做一个高一物理教师工作台，3 个班每班 45 人，深蓝配色。
+WorkBuddy 或 CodeBuddy：专家·技能·连接器 → 技能 → 上传技能，选 zip。
 
-拿到两个文件：教师工作台.html + 使用说明.txt，双击 HTML 即可用。
+Claude Code：解压到 ~/.claude/skills/workbench-prompt/ 目录，重启客户端即可调用。
 
+Cursor 或其他支持技能目录的客户端：解压到它的 skills 目录，结构保持一致。
 
-也可以把它当普通提示词用：把 `SKILL.md` 全文贴给任何支持文件读写的 AI，再补一句你的五个参数。
+不能装技能的网页 AI（ChatGPT、元宝、豆包、Kimi、扣子）：新开一个对话，把 SKILL.md 全文贴进去，再把 templates/workbench-template.html 作为文件上传，最后补一句你的五个参数。效果一样，只是每次要手动带上这两个文件。
+
+装好之后说一句话就开工：帮我做一个高一物理教师工作台，3 个班每班 45 人，深蓝配色。
+
+产出两个文件：教师工作台.html 与 使用说明.txt，双击 HTML 即可用，不联网、不用安装。
 
 ## 需要提供什么
 
