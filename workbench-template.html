@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>教师工作台 · {{SUBJECT}} · {{GRADE}}</title>
+<style>
+:root{--bg:#f4f6f8;--side:#1b2b3f;--side2:#24384f;--accent:#2563eb;--accent2:#1d4ed8;--card:#fff;--text:#22313f;--muted:#6b7c8c;--line:#e3e9ee;--warn:#e07b39;--ok:#2e9e6b;--bad:#d9534f}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:14px/1.6 -apple-system,BlinkMacSystemFont,"Microsoft YaHei","PingFang SC",sans-serif;color:var(--text);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+#app{display:flex;min-height:100vh}
+#side{width:232px;flex:0 0 232px;background:var(--side);color:#dbe6ef;padding:18px 0;display:flex;flex-direction:column}
+#side .brand{padding:0 18px 16px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:10px}
+#side .brand b{display:block;font-size:17px;color:#fff;letter-spacing:.5px}
+#side .brand span{font-size:12px;color:#8fa6b8}
+#side .grp{padding:12px 18px 4px;font-size:11px;color:#7e93a6;letter-spacing:1px}
+#side a{display:block;padding:9px 18px;color:#c8d6e2;text-decoration:none;border-left:3px solid transparent;font-size:14px}
+#side a:hover{background:var(--side2);color:#fff}
+#side a.on{background:var(--side2);border-left-color:var(--accent);color:#fff;font-weight:600}
+#side .foot{margin-top:auto;padding:14px 18px 0;border-top:1px solid rgba(255,255,255,.1)}
+#main{flex:1;min-width:0;display:flex;flex-direction:column}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;flex:1}
+header select{padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#fff}
+header .date{color:var(--muted);font-size:13px}
+#view{padding:22px 24px;flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 14px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
+.stat .n{font-size:30px;font-weight:700;color:var(--accent2);line-height:1.2}
+.stat .l{font-size:13px;color:var(--muted);margin-top:4px}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{border:1px solid var(--line);padding:9px 10px;text-align:left;font-size:14px}
+th{background:#f7fafb;color:var(--muted);font-weight:600}
+td input,td select{width:100%;border:1px solid transparent;background:transparent;padding:3px 4px;border-radius:4px}
+td input:focus,td select:focus{border-color:var(--accent);outline:none;background:#fff}
+.btn{display:inline-block;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:8px 15px;font-size:14px}
+.btn:hover{background:var(--accent2)}
+.btn.ghost{background:#eef3f5;color:var(--text)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn.danger{background:#f6e7e6;color:var(--bad)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.row label{font-size:13px;color:var(--muted)}
+.row input,.row select{padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.pill{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;background:#eef3f5;color:var(--muted)}
+.pill.ok{background:#e6efff;color:var(--ok)}
+.pill.late{background:#fdf0e3;color:var(--warn)}
+.pill.bad{background:#fae9e8;color:var(--bad)}
+.muted{color:var(--muted);font-size:13px}
+.sched td{height:42px;min-width:92px;cursor:pointer;text-align:center;font-size:13px}
+.sched td:hover{background:#f5f8ff}
+.sched td.filled{background:#eef4ff;color:var(--accent2);font-weight:600}
+.empty{padding:26px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:10px}
+#overlay{position:fixed;inset:0;background:#101c26;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:99}
+#overlay.show{display:flex}
+#overlay .big{font-size:96px;font-weight:800;letter-spacing:4px;line-height:1.2;min-height:130px}
+#overlay .hint{font-size:28px;color:#9fb6c6;margin-top:10px}
+#overlay .timer{font-size:44px;margin-top:24px;font-variant-numeric:tabular-nums}
+#overlay .bar{margin-top:30px;display:flex;gap:12px}
+#overlay button{font-size:28px;padding:12px 26px;border-radius:10px;border:0;background:var(--accent);color:#fff}
+#overlay button.ghost{background:#33475a}
+@media(max-width:760px){#side{width:64px;flex-basis:64px}#side .brand b,#side .brand span,#side .grp,#side a span,#side .foot span{display:none}#side a{text-align:center;padding:10px 4px}}
+
+/* ===== 配色主题：body[data-theme] 切换 ===== */
+body[data-theme="green"]{--accent:#1f6b52;--accent2:#17533e;--side:#16302a;--side2:#1e3f36;--bg:#f2f7f5;--line:#dde8e4}
+body[data-theme="purple"]{--accent:#7c4dff;--accent2:#6636e8;--side:#241b3a;--side2:#33254f;--bg:#f6f4fc;--line:#e6e1f2}
+body[data-theme="orange"]{--accent:#e07b39;--accent2:#c9682c;--side:#33241c;--side2:#473124;--bg:#fbf6f2;--line:#eee1d6}
+body[data-theme="teal"]{--accent:#0e8f8f;--accent2:#0b7474;--side:#123033;--side2:#194146;--bg:#f1f7f7;--line:#dbe8e8}
+/* 通用微调：更清爽的层次 */
+.card{box-shadow:0 1px 2px rgba(16,24,40,.04)}
+tbody tr:nth-child(even){background:#fafcfd}
+.stat .n{font-variant-numeric:tabular-nums}
+.sched td.filled{font-weight:600}
+
+@media print{
+  #side,header .muted,header select,.btn,#overlay{display:none !important}
+  #app{display:block}
+  #view{padding:0}
+  .card{border:0;padding:0;margin:0 0 10px}
+  table{font-size:12px}
+  th,td{padding:4px 6px}
+  a{color:#000;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="brand"><b>教师工作台</b><span>{{SUBJECT}} · {{GRADE}} · {{TEACHER_NAME}}</span></div>
+    <div class="grp">教学准备</div>
+    <a href="#" data-v="overview" class="on">总览</a>
+    <a href="#" data-v="schedule">教学课表</a>
+    <a href="#" data-v="lesson">备课</a>
+    <a href="#" data-v="research">教研</a>
+    <div class="grp">学生与评价</div>
+    <a href="#" data-v="students">学生</a>
+    <a href="#" data-v="homework">作业</a>
+    <a href="#" data-v="scores">学情</a>
+    <div class="grp">资源中心</div>
+    <a href="#" data-v="kb" id="kbLabel">{{TERMS_KB}}</a>
+    <a href="#" data-v="dictation" id="dictLabel">{{TERMS_DICTATION}}</a>
+    <a href="#" data-v="library">资源库</a>
+    <div class="grp">教学辅助</div>
+    <a href="#" data-v="interact">课堂互动</a>
+    <a href="#" data-v="ai">AI 助手</a>
+    <a href="#" data-v="help">帮助</a>
+    <div class="foot"><a href="#" data-v="settings">设置</a></div>
+  </aside>
+  <div id="main">
+    <header>
+      <h1 id="title">总览</h1>
+      <label class="muted">班级</label>
+      <select id="classSel"></select>
+      <span class="date" id="today"></span>
+    </header>
+    <div id="view"></div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="big" id="pickName">准备点名</div>
+  <div class="hint">点击「停止」定格 · Esc 退出</div>
+  <div class="timer" id="timer">00:00</div>
+  <div class="bar">
+    <button id="btnStop">停止</button>
+    <button id="btnTimer" class="ghost">开始计时</button>
+    <button id="btnClose" class="ghost">退出</button>
+  </div>
+</div>
+
+<script type="application/json" id="twb-seed">{{SEED_JSON}}</script>
+<script type="application/json" id="twb-terms">{{TERMS_JSON}}</script>
+<script>
+"use strict";
+/* 本文件为随包分发的模板。占位符由技能在交付时替换为真实参数，替换后即为完整可运行文件。 */
+/* 即使占位符尚未替换，本文件也保持语法合法并使用兜底参数运行，避免任何环境下直接崩溃。 */
+function val(s, d){ return String(s).indexOf("{{") >= 0 ? d : s; }
+var TERMS_FALLBACK = {"kb":"知识与要点","dictation":"默写表",
+  "lessonTypes":["新授","实验","习题","复习","测验","讲评"],
+  "scoreTypes":["选择题","简答题","综合题"],
+  "examples":["典型课题一","典型课题二","典型课题三"],
+  "places":["普通教室","专用教室"]};
+var TERMS;
+try { TERMS = JSON.parse(document.getElementById("twb-terms").textContent); }
+catch (e) { TERMS = TERMS_FALLBACK; }
+var CFG = {
+  subject: val("{{SUBJECT}}", "通用"),
+  grade: val("{{GRADE}}", "高一"),
+  teacher: val("{{TEACHER_NAME}}", "老师"),
+  classCount: Number("{{CLASS_COUNT}}") || 3,
+  classSize: Number("{{CLASS_SIZE}}") || 50,
+  theme: val("{{THEME}}", "blue"),
+  terms: TERMS
+};
+document.body.setAttribute("data-theme", CFG.theme);
+var SEED = (function(){
+  try {
+    var el = document.getElementById("twb-seed");
+    if (!el) return null;
+    var t = (el.textContent || "").trim();
+    if (!t || t.indexOf("{{") >= 0) return null;
+    return JSON.parse(t);
+  } catch (e) { return null; }
+})();
+var STORE_KEY = "twb_" + CFG.subject + "_" + CFG.grade + "_v3";
+var WEEK = ["周一","周二","周三","周四","周五"];
+var PERIODS = [1,2,3,4,5,6,7,8];
+var state = { cur: 0, view: "overview", db: null, tick: null, timerId: null, sec: 0 };
+
+function pad(n){ return n < 10 ? "0" + n : String(n); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+}); }
+
+function initDB(){
+  var classes = [];
+  for (var i = 1; i <= CFG.classCount; i++){
+    var students = [];
+    var nStu = Math.min(CFG.classSize || 45, 60);
+    for (var j = 1; j <= nStu; j++){
+      var id = pad(j);
+      students.push({ id: id, name: id + "号", tag: "", attend: "present", sample: true });
+    }
+    classes.push({ id: "c" + i, name: CFG.grade + "(" + i + ")班",
+      students: students, schedule: {}, scores: [], lessons: [], homework: [] });
+  }
+  /* 首个班预置示例：让打开即有内容，示例标记 sample 可在设置里一键清空 */
+  var c0 = classes[0], T = CFG.terms.lessonTypes, S = CFG.terms.scoreTypes;
+  c0.students[0].tag = "课代表";
+  c0.students[2].attend = "leave";
+  c0.schedule = {};
+  c0.schedule["d0-p1"] = T[0] + "：第 1 课";
+  c0.schedule["d0-p2"] = T[2] + "：基础巩固";
+  c0.schedule["d0-p4"] = T[1] + "：分组活动";
+  c0.schedule["d1-p1"] = T[0] + "：第 2 课";
+  c0.schedule["d2-p1"] = T[0] + "：第 3 课";
+  c0.schedule["d2-p3"] = T[4] + "：单元检测";
+  c0.schedule["d3-p2"] = T[3] + "：知识点回顾";
+  c0.schedule["d4-p1"] = T[5] + "：作业讲评";
+  c0.homework = [
+    { title: "课后练习 1–5 题", type: (CFG.terms.homework||["课后作业"])[0], status: "批改中", sample: true },
+    { title: "单元检测卷（待批）", type: "单元测验", status: "未批", sample: true },
+    { title: "课堂笔记整理", type: "课后作业", status: "已发回", sample: true }
+  ];
+  c0.lessons = [
+    { title: T[0] + "：第 1 课", type: T[0], status: "已完成", reflect: "例题节奏偏快，下次先补一题铺垫。", sample: true },
+    { title: T[2] + "：基础巩固", type: T[2], status: "进行中", reflect: "", sample: true }
+  ];
+  var EX = CFG.terms.examples || [];
+  c0.kb = [
+    { term: EX[0] || "示例条目一", body: "（在这里写内容）", note: "（单位 / 出处）", sample: true },
+    { term: EX[1] || "示例条目二", body: "（在这里写内容）", note: "（适用条件）", sample: true }
+  ];
+  c0.dictation = [
+    { date: "", items: [EX[0] || "示例条目一", EX[1] || "示例条目二"], sample: true }
+  ];
+  c0.scores = [
+    { student: "01", type: S[0], score: 82, full: 100 },
+    { student: "02", type: S[0], score: 74, full: 100 },
+    { student: "03", type: S[0], score: 58, full: 100 },
+    { student: "04", type: S[1], score: 88, full: 100 },
+    { student: "05", type: S[1], score: 66, full: 100 },
+    { student: "01", type: S[2], score: 91, full: 100 },
+    { student: "02", type: S[2], score: 55, full: 100 }
+  ];
+  /* 若技能注入了学科种子数据，用它覆盖示例 */
+  if (SEED && SEED.classes && SEED.classes.length){
+    for (var k=0;k<classes.length && k<SEED.classes.length;k++){
+      var sc = SEED.classes[k];
+      ["schedule","homework","lessons","kb","dictation","scores","research","resources"].forEach(function(f){
+        if (sc[f] && sc[f].length !== 0) classes[k][f] = sc[f];
+        else if (sc[f] && sc[f].length === 0) classes[k][f] = [];
+      });
+      if (sc.students && sc.students.length){
+        classes[k].students = sc.students.map(function(id, idx){
+          return { id: String(id), name: String(id) + "号", tag: idx === 0 ? "课代表" : "", attend: "present", sample: true };
+        });
+      }
+    }
+  }
+  return { meta: { teacher: CFG.teacher, subject: CFG.subject, grade: CFG.grade },
+    classes: classes, trash: [] };
+}
+function load(){
+  try { var raw = localStorage.getItem(STORE_KEY); if (raw) return JSON.parse(raw); } catch(e){}
+  return initDB();
+}
+function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(state.db)); } catch(e){} }
+function cls(){ return state.db.classes[state.cur]; }
+function students(){ return cls().students; }
+
+function renderNav(){
+  var links = document.querySelectorAll("#side a");
+  for (var i=0;i<links.length;i++){
+    links[i].className = links[i].getAttribute("data-v") === state.view ? "on" : "";
+  }
+  var titles = { overview:"总览", schedule:"教学课表", lesson:"备课", students:"学生",
+    homework:"作业", scores:"学情", kb:CFG.terms.kb, dictation:CFG.terms.dictation,
+    interact:"课堂互动", settings:"设置", research:"教学教研", library:"资源库",
+    ai:"AI 助手", help:"帮助" };
+  document.getElementById("title").textContent = titles[state.view] || "教师工作台";
+}
+function renderClassSel(){
+  var sel = document.getElementById("classSel");
+  sel.innerHTML = "";
+  for (var i=0;i<state.db.classes.length;i++){
+    var o = document.createElement("option");
+    o.value = String(i); o.textContent = state.db.classes[i].name;
+    if (i === state.cur) o.selected = true;
+    sel.appendChild(o);
+  }
+}
+function render(){
+  renderNav(); renderClassSel();
+  var v = document.getElementById("view");
+  var f = { overview:rOverview, schedule:rSchedule, students:rStudents, scores:rScores,
+    interact:rInteract, settings:rSettings, lesson:rLesson, homework:rHomework,
+    kb:rKb, dictation:rDictation, research:rResearch, library:rLibrary,
+    ai:rAi, help:rHelp }[state.view] || rOverview;
+  v.innerHTML = f();
+  bind();
+}
+function rLesson(){
+  var c = cls();
+  var h = '<div class="card"><h2>备课与反思 · ' + esc(c.name) + '</h2>' +
+    '<div class="row"><input id="lsTitle" placeholder="课题，如 第 1 课" style="flex:1;min-width:200px">' +
+    '<select id="lsType">' + CFG.terms.lessonTypes.map(function(t){return '<option>'+esc(t)+'</option>';}).join("") + '</select>' +
+    '<select id="lsStatus"><option>未开始</option><option>进行中</option><option>已完成</option></select>' +
+    '<button class="btn" id="addLesson">新增备课</button></div>' +
+    '<p class="muted">课后点「反思」补一条；状态改「已完成」记得回去写反思。</p></div>';
+  if (!c.lessons.length){
+    h += '<div class="card"><div class="empty">还没有备课记录。上面填课题，点「新增备课」。</div></div>';
+  } else {
+    h += '<div class="card"><table><tr><th>课题</th><th>课型</th><th>状态</th><th>反思</th><th>操作</th></tr>';
+    for (var i=0;i<c.lessons.length;i++){
+      var L = c.lessons[i];
+      h += '<tr><td>' + esc(L.title) + '</td><td>' + esc(L.type) + '</td><td>' + esc(L.status) + '</td>' +
+        '<td class="muted">' + (L.reflect ? esc(L.reflect) : "—") + '</td>' +
+        '<td><button class="btn ghost" data-reflect="'+i+'">反思</button> ' +
+        '<button class="btn ghost" data-dellesson="'+i+'">删除</button></td></tr>';
+    }
+    h += '</table></div>';
+  }
+  return h;
+}
+function rHomework(){
+  var c = cls(), types = CFG.terms.homework || ["课后作业","单元测验"];
+  var h = '<div class="card"><h2>作业与练习 · ' + esc(c.name) + '</h2>' +
+    '<div class="row"><input id="hwTitle" placeholder="作业标题，如 课后练习 1–5 题" style="flex:1;min-width:220px">' +
+    '<select id="hwType">' + types.map(function(t){return '<option>'+esc(t)+'</option>';}).join("") + '</select>' +
+    '<select id="hwStatus"><option>未批</option><option>批改中</option><option>已发回</option></select>' +
+    '<button class="btn" id="addHw">布置作业</button></div></div>';
+  if (!c.homework.length){
+    h += '<div class="card"><div class="empty">还没有作业记录。上面填标题，点「布置作业」。</div></div>';
+  } else {
+    h += '<div class="card"><table><tr><th>标题</th><th>类型</th><th>状态</th><th>操作</th></tr>';
+    for (var i=0;i<c.homework.length;i++){
+      var H = c.homework[i];
+      h += '<tr><td>' + esc(H.title) + '</td><td>' + esc(H.type || "课后作业") + '</td>' +
+        '<td><span class="tag">' + esc(H.status) + '</span></td>' +
+        '<td><button class="btn ghost" data-cyclehw="'+i+'">切换状态</button> ' +
+        '<button class="btn ghost" data-delhw="'+i+'">删除</button></td></tr>';
+    }
+    h += '</table></div>';
+  }
+  return h;
+}
+function rKb(){
+  var c = cls();
+  if (!c.kb) c.kb = [];
+  var h = '<div class="card"><h2>' + esc(CFG.terms.kb) + ' · ' + esc(c.name) + '</h2>' +
+    '<div class="row"><input id="kbTerm" placeholder="名称，如 牛顿第二定律" style="flex:0 0 200px">' +
+    '<input id="kbBody" placeholder="内容，如 F合 = ma" style="flex:1;min-width:200px">' +
+    '<input id="kbNote" placeholder="单位 / 出处 / 适用条件" style="flex:0 0 220px">' +
+    '<button class="btn" id="addKb">添加</button></div></div>';
+  if (!c.kb.length){
+    h += '<div class="card"><div class="empty">还没有条目。录一次，默写表和课堂都能用。</div></div>';
+  } else {
+    h += '<div class="card"><table><tr><th>名称</th><th>内容</th><th>备注</th><th>操作</th></tr>';
+    for (var i=0;i<c.kb.length;i++){
+      h += '<tr><td>' + esc(c.kb[i].term) + '</td><td>' + esc(c.kb[i].body) + '</td>' +
+        '<td class="muted">' + esc(c.kb[i].note || "—") + '</td>' +
+        '<td><button class="btn ghost" data-delkb="'+i+'">删除</button></td></tr>';
+    }
+    h += '</table></div>';
+  }
+  return h;
+}
+function rDictation(){
+  var c = cls();
+  if (!c.dictation) c.dictation = [];
+  var h = '<div class="card"><h2>' + esc(CFG.terms.dictation) + ' · ' + esc(c.name) + '</h2>' +
+    '<div class="row"><input id="dtDate" type="date" style="flex:0 0 160px">' +
+    '<input id="dtItems" placeholder="要默写的内容，用逗号分隔" style="flex:1;min-width:240px">' +
+    '<button class="btn" id="addDict">生成清单</button></div>' +
+    '<p class="muted">内容会从「' + esc(CFG.terms.kb) + '」里挑，录一次两处都能用。</p></div>';
+  if (!c.dictation.length){
+    h += '<div class="card"><div class="empty">还没有默写单。填日期和内容，点「生成清单」。</div></div>';
+  } else {
+    for (var i=0;i<c.dictation.length;i++){
+      var D = c.dictation[i];
+      h += '<div class="card"><h2>' + esc(D.date || "未填日期") + ' · 共 ' + D.items.length + ' 条</h2>' +
+        '<p>' + D.items.map(function(x,k){ return (k+1)+'. '+esc(x); }).join('　　') + '</p>' +
+        '<button class="btn ghost" data-deldict="'+i+'">删除这张</button></div>';
+    }
+  }
+  return h;
+}
+function rResearch(){
+  var c = cls();
+  if (!c.research) c.research = [];
+  var types = ["集体备课","听评课","专题研讨"];
+  var h = '<div class="card"><h2>教学教研 · ' + esc(c.name) + '</h2>' +
+    '<div class="row"><input id="rsTitle" placeholder="主题，如 单元整体教学设计" style="flex:1;min-width:220px">' +
+    '<input id="rsDate" type="date" style="flex:0 0 150px">' +
+    '<select id="rsType">' + types.map(function(t){return '<option>'+esc(t)+'</option>';}).join("") + '</select>' +
+    '<button class="btn" id="addRs">新增记录</button></div></div>';
+  if (!c.research.length){
+    h += '<div class="card"><div class="empty">还没有教研记录。填主题点「新增记录」，学期末素材不用连夜回忆。</div></div>';
+  } else {
+    h += '<div class="card"><table><tr><th>主题</th><th>日期</th><th>类型</th><th>笔记</th><th>操作</th></tr>';
+    for (var i=0;i<c.research.length;i++){
+      var R = c.research[i];
+      h += '<tr><td>' + esc(R.title) + '</td><td>' + esc(R.date || "—") + '</td><td>' + esc(R.type) + '</td>' +
+        '<td class="muted">' + (R.notes ? esc(R.notes) : "—") + '</td>' +
+        '<td><button class="btn ghost" data-rsnotes="'+i+'">记笔记</button> ' +
+        '<button class="btn ghost" data-delrs="'+i+'">删除</button></td></tr>';
+    }
+    h += '</table></div>';
+  }
+  return h;
+}
+function rLibrary(){
+  var c = cls();
+  if (!c.resources) c.resources = [];
+  var types = ["课件","视频","仿真","习题","实验方案","其他"];
+  var h = '<div class="card"><h2>资源库 · ' + esc(c.name) + '</h2>' +
+    '<div class="row"><input id="lbTitle" placeholder="标题" style="flex:0 0 220px">' +
+    '<select id="lbType">' + types.map(function(t){return '<option>'+esc(t)+'</option>';}).join("") + '</select>' +
+    '<input id="lbIntro" placeholder="一句话简介" style="flex:1;min-width:180px">' +
+    '<input id="lbUrl" placeholder="链接 https://…" style="flex:0 0 240px">' +
+    '<button class="btn" id="addLb">添加</button></div>' +
+    '<p class="muted">这里只存链接，不存文件；点标题直接跳转。</p></div>';
+  if (!c.resources.length){
+    h += '<div class="card"><div class="empty">还没有资源。把常用的课件站、仿真、题库链接放进来。</div></div>';
+  } else {
+    h += '<div class="card"><table><tr><th>标题</th><th>类型</th><th>简介</th><th>操作</th></tr>';
+    for (var i=0;i<c.resources.length;i++){
+      var L = c.resources[i];
+      var t = L.url ? '<a href="'+esc(L.url)+'" target="_blank" rel="noopener">'+esc(L.title)+'</a>' : esc(L.title);
+      h += '<tr><td>' + t + '</td><td>' + esc(L.type) + '</td><td class="muted">' + esc(L.intro || "—") + '</td>' +
+        '<td><button class="btn ghost" data-dellb="'+i+'">删除</button></td></tr>';
+    }
+    h += '</table></div>';
+  }
+  return h;
+}
+function rAi(){
+  var list = CFG.terms.ai || ["新课备课","作业点评","概念讲解","活动设计","分层作业","复习设计"];
+  var h = '<div class="card"><h2>AI 助手 · 可复制的提示词</h2>' +
+    '<p class="muted">这里只提供模板，工作台本身离线运行，没有连接任何在线 AI。复制后贴给你常用的 AI 工具即可。</p>';
+  for (var i=0;i<list.length;i++){
+    var t = list[i];
+    var body = "你是" + CFG.subject + "老师。请帮我完成「" + t + "」：学生是" + CFG.grade +
+      "，班额约" + CFG.classSize + "人。要求：1) 给出目标；2) 给出流程或提纲；3) 标出重难点；4) 最后给 3 个可落地的操作建议。";
+    h += '<div class="card" style="margin-bottom:12px"><h2 style="font-size:15px">' + (i+1) + '. ' + esc(t) + '</h2>' +
+      '<pre style="white-space:pre-wrap;background:#f7fafb;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;margin:0 0 10px">' + esc(body) + '</pre>' +
+      '<button class="btn ghost" data-copy="' + i + '">复制这段</button>' +
+      '<textarea id="copySrc'+i+'" style="position:absolute;left:-9999px">' + esc(body) + '</textarea></div>';
+  }
+  return h + '</div>';
+}
+function rHelp(){
+  return '<div class="card"><h2>帮助</h2>' +
+    '<p><b>1. 数据存在哪？</b><br>只存在你打开这个文件的那个浏览器里（localStorage），不上传网络。换浏览器、清理浏览器数据、换电脑都会看不到，所以每周用设置页导出一次备份。</p>' +
+    '<p><b>2. 怎么加班级和学生？</b><br>学生页底部填学号点「添加学生」；换班用顶部下拉。示例学生带 sample 标记，可在设置页一键清空。</p>' +
+    '<p><b>3. 课表怎么填？</b><br>点任意格子，输入课程名（含课型词会自动变蓝），留空则清除。</p>' +
+    '<p><b>4. 课堂上怎么用？</b><br>课堂互动页点「进入全屏点名」，按 Esc 退出；计时器按钮在同一个界面里。</p>' +
+    '<p><b>5. 换电脑怎么办？</b><br>旧电脑「设置 → 导出 JSON 备份」，新电脑打开同一个文件，点「导入 JSON 备份」。</p>' +
+    '<p><b>6. 误删了怎么办？</b><br>删除的备课、作业、知识库、默写会先进回收站，在设置页可以恢复。</p>' +
+    '<p><b>7. 手机能用吗？</b><br>能打开，窄屏下侧栏会收起；录成绩、填课表建议用电脑。</p>' +
+    '<p class="muted">这份手册随工作台一起交付，遇到问题先看这里。</p></div>';
+}
+function rOverview(){
+  var c = cls(), st = students();
+  var present = st.filter(function(s){return s.attend==="present";}).length;
+  var lessons = Object.keys(c.schedule).length;
+  var onboard = '';
+  try {
+    if (!localStorage.getItem("twb_onboard_" + CFG.subject + "_" + CFG.grade)){
+      onboard = '<div class="card" id="onboardCard" style="border-color:var(--accent)">' +
+        '<h2>第一次用，先做这三件事</h2>' +
+        '<p><b>1.</b> 点「学生」→ 底部填学号添加，或用「设置 → 导入学生名单 CSV」一次性导入全班。</p>' +
+        '<p><b>2.</b> 点「教学课表」→ 点格子填课程，课型词会自动变色。</p>' +
+        '<p><b>3.</b> 每周点「设置 → 导出 JSON 备份」，存在微信收藏里，换电脑能恢复。</p>' +
+        '<div class="row" style="margin-top:10px"><button class="btn ghost" id="hideOnboard">知道了，不再提示</button>' +
+        '<button class="btn ghost" id="printPage">打印当前页</button></div></div>';
+    }
+  } catch(e){}
+  return onboard + '<div class="grid4">' +
+    stat(state.db.classes.length, "任教班级") + stat(st.length, "示例学生 / 班额 " + CFG.classSize) +
+    stat(c.homework.length, "本周作业") + stat(present + "/" + st.length, "今日到课") +
+    '</div><div class="card"><h2>今日课程 · ' + esc(c.name) + '</h2>' +
+    (lessons ? '<table><tr><th>节次</th><th>课程</th></tr>' + todayRows(c) + '</table>'
+             : '<div class="empty">课表还没填。去「教学课表」点格子填课程名即可。</div>') +
+    '</div><div class="card"><h2>快速开始</h2><p class="muted">' +
+    '切班用顶部下拉；所有数据按班级分开保存在本机 localStorage，刷新不丢、不上传。' +
+    '学生页可记考勤，学情页可录成绩并自动算均分与得分率，课堂互动可全屏点名。</p></div>';
+}
+function stat(n,l){ return '<div class="stat"><div class="n">' + esc(n) + '</div><div class="l">' + esc(l) + '</div></div>'; }
+function todayRows(c){
+  var d = (new Date().getDay() + 6) % 7; // 周一=0
+  if (d > 4) d = 0;
+  var out = "";
+  for (var p=1;p<=8;p++){
+    var v = c.schedule["d"+d+"-p"+p];
+    if (v) out += "<tr><td>第 "+p+" 节</td><td>"+esc(v)+"</td></tr>";
+  }
+  return out;
+}
+function rSchedule(){
+  var c = cls(), h = '<div class="card"><h2>教学课表 · ' + esc(c.name) + '</h2>' +
+    '<p class="muted">点格子填课程名，名称包含课型词（' + esc(CFG.terms.lessonTypes.join(" / ")) + '）会自动配色。留空并确定可清除。</p>' +
+    '<div class="row"><button class="btn ghost" id="printPage">打印课表</button></div>' +
+    '<table class="sched"><tr><th>节次</th>';
+  for (var d=0;d<5;d++) h += "<th>"+WEEK[d]+"</th>";
+  h += "</tr>";
+  for (var p=1;p<=8;p++){
+    h += "<tr><th>第 "+p+" 节</th>";
+    for (var d2=0;d2<5;d2++){
+      var key = "d"+d2+"-p"+p, val = c.schedule[key] || "";
+      var color = "";
+      for (var t=0;t<CFG.terms.lessonTypes.length;t++){
+        if (val.indexOf(CFG.terms.lessonTypes[t]) >= 0){ color = "filled"; break; }
+      }
+      h += '<td class="'+color+'" data-sched="'+key+'">'+esc(val || "+")+'</td>';
+    }
+    h += "</tr>";
+  }
+  return h + '</table></div>';
+}
+function rStudents(){
+  var st = students();
+  var kw = (state.stuKw || "").trim();
+  var shown = kw ? st.filter(function(s){ return (s.id + s.name + (s.tag||"")).indexOf(kw) >= 0; }) : st;
+  var h = '<div class="card"><h2>学生名单 · ' + esc(cls().name) + ' · ' + st.length + ' 人</h2>' +
+    '<p class="muted">示例学生只用学号，不编造真实姓名。考勤三态直接点按钮切换。</p>' +
+    '<div class="row"><input id="stuSearch" placeholder="搜索学号 / 姓名 / 标签" value="' + esc(kw) + '" style="flex:0 0 240px">' +
+    '<button class="btn ghost" id="printPage">打印名单</button>' +
+    '<span class="muted">共 ' + st.length + ' 人' + (kw ? '，筛出 ' + shown.length + ' 人' : '') + '</span></div>' +
+    '<table><tr><th>学号</th><th>姓名</th><th>标签</th><th>今日考勤</th></tr>';
+  for (var i=0;i<st.length;i++){
+    var s = st[i];
+    var pill = s.attend === "present" ? '<span class="pill ok">到课</span>'
+             : s.attend === "late" ? '<span class="pill late">迟到</span>'
+             : '<span class="pill bad">缺勤</span>';
+    h += "<tr><td>"+esc(s.id)+"</td><td>"+esc(s.name)+"</td><td>"+esc(s.tag || "—")+"</td>" +
+      '<td><button class="btn sm ghost" data-attend="'+realIdx+'">'+pill+'</button></td></tr>';
+  }
+  h += '</table><div class="row" style="margin-top:14px">' +
+    '<input id="newId" placeholder="新学号 如 07" style="width:130px">' +
+    '<input id="newTag" placeholder="标签 可选" style="width:150px">' +
+    '<button class="btn" id="addStu">添加学生</button>' +
+    '<button class="btn ghost" id="clearSample">清空示例学生</button></div></div>';
+  return h;
+}
+function rScores(){
+  var c = cls(), st = students(), types = CFG.terms.scoreTypes;
+  var exams = {};
+  c.scores.forEach(function(x){ exams[x.exam || "未分组"] = 1; });
+  var examList = Object.keys(exams);
+  var cur = state.examFilter || "全部";
+  var rows = cur === "全部" ? c.scores : c.scores.filter(function(x){ return (x.exam || "未分组") === cur; });
+
+  var h = '<div class="card"><h2>学情分析 · ' + esc(c.name) + '</h2>' +
+    '<div class="row"><label>学生</label><select id="scStu">' +
+    st.map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>';}).join("") +
+    '</select><label>题型</label><select id="scType">' +
+    types.map(function(t){return '<option>'+esc(t)+'</option>';}).join("") +
+    '</select><label>得分</label><input id="scVal" type="number" min="0" value="80" style="width:70px">' +
+    '<label>满分</label><input id="scFull" type="number" min="1" value="100" style="width:70px">' +
+    '<label>考试</label><input id="scExam" placeholder="如 期中测试" value="' + esc(cur === "全部" ? "" : cur) + '" style="width:120px">' +
+    '<button class="btn" id="addScore">录入成绩</button></div>';
+
+  if (!c.scores.length){
+    h += '<div class="empty">还没有成绩。录第一条时填个考试名（如「期中测试」），之后可以按考试对比。</div></div>';
+    return h;
+  }
+
+  h += '<div class="row"><label>看哪次</label><select id="scExamFilter">' +
+    ['全部'].concat(examList).map(function(e){
+      return '<option' + (e === cur ? " selected" : "") + '>' + esc(e) + '</option>';
+    }).join("") + '</select>' +
+    '<button class="btn ghost" id="printPage">打印这一页</button></div>';
+
+  var total=0, full=0, pass=0, byType={};
+  for (var i=0;i<rows.length;i++){
+    var r = rows[i]; total += r.score; full += r.full;
+    if (r.full > 0 && r.score / r.full >= 0.6) pass++;
+    if (!byType[r.type]) byType[r.type] = {s:0,f:0,n:0};
+    byType[r.type].s += r.score; byType[r.type].f += r.full; byType[r.type].n++;
+  }
+  h += '<div class="grid4">' + stat((full? (total/full*100).toFixed(1):"0")+"%", "总得分率") +
+    stat(rows.length ? (total/rows.length).toFixed(1) : "0", "平均得分") +
+    stat((rows.length? (pass/rows.length*100).toFixed(0):"0")+"%", "及格率(≥60%)") +
+    stat(rows.length, "记录条数") + '</div>';
+  h += '<table><tr><th>题型</th><th>条数</th><th>得分率</th></tr>';
+  Object.keys(byType).forEach(function(t){
+    var b = byType[t];
+    h += "<tr><td>"+esc(t)+"</td><td>"+b.n+"</td><td>"+(b.f?(b.s/b.f*100).toFixed(1):"0")+"%</td></tr>";
+  });
+  h += '</table><h2 style="margin-top:18px">明细</h2><table><tr><th>考试</th><th>学号</th><th>题型</th><th>得分</th><th>满分</th><th></th></tr>';
+  for (var j2=0;j2<rows.length;j2++){
+    var x = rows[j2], gi = c.scores.indexOf(x);
+    h += "<tr><td>"+esc(x.exam||"未分组")+"</td><td>"+esc(x.student)+"</td><td>"+esc(x.type)+"</td><td>"+x.score+"</td><td>"+x.full+"</td>" +
+      '<td><button class="btn sm danger" data-delscore="'+gi+'">删除</button></td></tr>';
+  }
+  return h + '</table></div>';
+}
+function rInteract(){
+  return '<div class="card"><h2>课堂互动</h2>' +
+    '<p class="muted">全屏随机点名 + 计时器，字号已放大到投屏可读。按 Esc 或点「退出」返回。</p>' +
+    '<button class="btn" id="openOverlay">进入全屏点名</button></div>' +
+    '<div class="card"><h2>本班学生</h2><p class="muted">' +
+    students().map(function(s){return esc(s.id)+"号";}).join(" · ") + '</p></div>';
+}
+function trashCard(){
+  var tr = state.db.trash || [];
+  var h = '<div class="card"><h2>回收站 · ' + tr.length + ' 条</h2>';
+  if (!tr.length){
+    return h + '<div class="empty">回收站是空的。删除的备课、作业、知识库、默写、教研、资源会先来这里。</div></div>';
+  }
+  h += '<table><tr><th>类型</th><th>内容</th><th>操作</th></tr>';
+  for (var i=0;i<tr.length;i++){
+    var it = tr[i].item || {};
+    var label = it.title || it.term || (it.items ? it.items.join("、") : "—");
+    h += '<tr><td>' + esc(tr[i].kind) + '</td><td>' + esc(label) + '</td>' +
+      '<td><button class="btn ghost" data-restore="'+i+'">恢复</button></td></tr>';
+  }
+  h += '</table><div class="row" style="margin-top:12px"><button class="btn danger" id="clearTrash">清空回收站</button></div></div>';
+  return h;
+}
+function rSettings(){
+  return '<div class="card"><h2>设置</h2><div class="row">' +
+    '<label>姓名 / 职务</label><input id="setName" value="'+esc(state.db.meta.teacher)+'">' +
+    '<button class="btn" id="saveName">保存</button></div>' +
+    '<p class="muted">当前：'+esc(CFG.subject)+' · '+esc(CFG.grade)+' · '+CFG.classCount+' 个班 · 班额 '+CFG.classSize+' 人。数据键：'+esc(STORE_KEY)+'</p>' +
+    '</div><div class="card"><h2>数据备份</h2><div class="row">' +
+    '<button class="btn" id="exportBtn">导出 JSON 备份</button>' +
+    '<button class="btn ghost" id="importBtn">导入 JSON 备份</button>' +
+    '<input type="file" id="importFile" accept="application/json,.json" style="display:none">' +
+    '<button class="btn danger" id="resetBtn">清空示例并重置</button></div>' +
+    '<p class="muted">所有数据只存本机浏览器 localStorage，不联网、不上传。换浏览器请用导出/导入迁移。</p></div>' +
+    '<div class="card"><h2>和 Excel 互通</h2><div class="row">' +
+    '<button class="btn ghost" id="exportStu">导出学生名单 CSV</button>' +
+    '<button class="btn ghost" id="importStu">导入学生名单 CSV</button>' +
+    '<input type="file" id="stuFile" accept=".csv,text/csv" style="display:none">' +
+    '<button class="btn ghost" id="exportScore">导出成绩 CSV</button></div>' +
+    '<p class="muted">导出的中文在 Excel 打开不乱码；导入时第一列要放学号，重复学号会自动跳过。</p></div>' +
+    trashCard();
+}
+
+function bind(){
+  var v = document.getElementById("view");
+  var sched = v.querySelectorAll("[data-sched]");
+  for (var i=0;i<sched.length;i++) sched[i].onclick = function(){
+    var key = this.getAttribute("data-sched");
+    var cur = cls().schedule[key] || "";
+    var val = window.prompt("填写课程名（留空清除）", cur);
+    if (val === null) return;
+    val = val.trim();
+    if (val) cls().schedule[key] = val; else delete cls().schedule[key];
+    save(); render();
+  };
+  var att = v.querySelectorAll("[data-attend]");
+  for (var j=0;j<att.length;j++) att[j].onclick = function(){
+    var k = +this.getAttribute("data-attend"), s = students()[k];
+    s.attend = s.attend === "present" ? "late" : s.attend === "late" ? "absent" : "present";
+    save(); render();
+  };
+  on("addStu", function(){
+    var id = (document.getElementById("newId").value || "").trim();
+    var tag = (document.getElementById("newTag").value || "").trim();
+    if (!id) return;
+    students().push({ id:id, name:id+"号", tag:tag, attend:"present", sample:false });
+    save(); render();
+  });
+  on("clearSample", function(){
+    cls().students = students().filter(function(s){ return !s.sample; });
+    save(); render();
+  });
+  on("addScore", function(){
+    var student = document.getElementById("scStu").value;
+    var type = document.getElementById("scType").value;
+    var score = +document.getElementById("scVal").value;
+    var full = +document.getElementById("scFull").value;
+    if (!(full > 0) || isNaN(score) || score < 0) return;
+    if (score > full) score = full;
+    var examEl = document.getElementById("scExam");
+    var exam = examEl ? (examEl.value || "").trim() || "未分组" : "未分组";
+    cls().scores.push({ student:student, type:type, score:score, full:full, exam:exam });
+    save(); render();
+  });
+  var ds = v.querySelectorAll("[data-delscore]");
+  for (var m=0;m<ds.length;m++) ds[m].onclick = function(){
+    cls().scores.splice(+this.getAttribute("data-delscore"),1); save(); render();
+  };
+  on("openOverlay", openOverlay);
+  on("saveName", function(){
+    state.db.meta.teacher = document.getElementById("setName").value.trim() || "老师";
+    save(); render();
+  });
+  on("exportBtn", function(){
+    var blob = new Blob([JSON.stringify(state.db, null, 2)], {type:"application/json"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "教师工作台备份_" + CFG.subject + "_" + CFG.grade + ".json";
+    a.click(); URL.revokeObjectURL(a.href);
+  });
+  on("importBtn", function(){ document.getElementById("importFile").click(); });
+  document.getElementById("importFile") && (document.getElementById("importFile").onchange = function(e){
+    var f = e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function(){ try { var d = JSON.parse(r.result);
+      if (d && d.classes && d.meta){ state.db = d; state.cur = 0; save(); render(); }
+      else window.alert("备份格式不正确"); } catch(err){ window.alert("解析失败：" + err.message); } };
+    r.readAsText(f, "utf-8");
+  });
+  on("resetBtn", function(){
+    if (!window.confirm("确定清空示例数据并重置？")) return;
+    state.db = initDB(); state.cur = 0; save(); render();
+  });
+  /* 备课 */
+  on("addLesson", function(){
+    var t = (document.getElementById("lsTitle").value || "").trim();
+    if (!t) return;
+    cls().lessons.push({ title:t, type:document.getElementById("lsType").value,
+      status:document.getElementById("lsStatus").value, reflect:"" });
+    save(); render();
+  });
+  var rf = v.querySelectorAll("[data-reflect]");
+  for (var a1=0;a1<rf.length;a1++) rf[a1].onclick = function(){
+    var i = +this.getAttribute("data-reflect"), L = cls().lessons[i];
+    var val = window.prompt("课后反思：哪里顺、哪里卡、下次怎么改", L.reflect || "");
+    if (val === null) return;
+    L.reflect = val.trim(); save(); render();
+  };
+  var dl = v.querySelectorAll("[data-dellesson]");
+  for (var a2=0;a2<dl.length;a2++) dl[a2].onclick = function(){
+    delItem(cls().lessons, +this.getAttribute("data-dellesson"), "备课");
+  };
+  /* 作业 */
+  on("addHw", function(){
+    var t = (document.getElementById("hwTitle").value || "").trim();
+    if (!t) return;
+    cls().homework.push({ title:t, type:document.getElementById("hwType").value,
+      status:document.getElementById("hwStatus").value, sample:false });
+    save(); render();
+  });
+  var ch = v.querySelectorAll("[data-cyclehw]");
+  for (var a3=0;a3<ch.length;a3++) ch[a3].onclick = function(){
+    var H = cls().homework[+this.getAttribute("data-cyclehw")];
+    var order = ["未批","批改中","已发回"];
+    H.status = order[(order.indexOf(H.status)+1) % order.length];
+    save(); render();
+  };
+  var dh = v.querySelectorAll("[data-delhw]");
+  for (var a4=0;a4<dh.length;a4++) dh[a4].onclick = function(){
+    delItem(cls().homework, +this.getAttribute("data-delhw"), "作业");
+  };
+  /* 知识库 */
+  on("addKb", function(){
+    var term = (document.getElementById("kbTerm").value || "").trim();
+    if (!term) return;
+    if (!cls().kb) cls().kb = [];
+    cls().kb.push({ term:term, body:(document.getElementById("kbBody").value||"").trim(),
+      note:(document.getElementById("kbNote").value||"").trim(), sample:false });
+    save(); render();
+  });
+  var dk = v.querySelectorAll("[data-delkb]");
+  for (var a5=0;a5<dk.length;a5++) dk[a5].onclick = function(){
+    delItem(cls().kb, +this.getAttribute("data-delkb"), "知识库");
+  };
+  /* 默写 */
+  on("addDict", function(){
+    var raw = (document.getElementById("dtItems").value || "").trim();
+    if (!raw) return;
+    var items = raw.split(/[,，、]/).map(function(x){return x.trim();}).filter(Boolean);
+    if (!items.length) return;
+    if (!cls().dictation) cls().dictation = [];
+    cls().dictation.push({ date:document.getElementById("dtDate").value || "", items:items, sample:false });
+    save(); render();
+  });
+  var dd = v.querySelectorAll("[data-deldict]");
+  for (var a6=0;a6<dd.length;a6++) dd[a6].onclick = function(){
+    delItem(cls().dictation, +this.getAttribute("data-deldict"), "默写");
+  };
+  on("hideOnboard", function(){
+    try { localStorage.setItem("twb_onboard_" + CFG.subject + "_" + CFG.grade, "1"); } catch(e){}
+    render();
+  });
+  on("printPage", function(){ window.print(); });
+  var ef = document.getElementById("scExamFilter");
+  if (ef) ef.onchange = function(){ state.examFilter = this.value; render(); };
+  var ss = document.getElementById("stuSearch");
+  if (ss){
+    ss.oninput = function(){
+      state.stuKw = this.value;
+      render();
+      var el = document.getElementById("stuSearch");
+      if (el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    };
+  }
+  /* 教研 */
+  on("addRs", function(){
+    var t = (document.getElementById("rsTitle").value || "").trim();
+    if (!t) return;
+    if (!cls().research) cls().research = [];
+    cls().research.push({ title:t, date:document.getElementById("rsDate").value || "",
+      type:document.getElementById("rsType").value, notes:"", sample:false });
+    save(); render();
+  });
+  var rn = v.querySelectorAll("[data-rsnotes]");
+  for (var b1=0;b1<rn.length;b1++) rn[b1].onclick = function(){
+    var R = cls().research[+this.getAttribute("data-rsnotes")];
+    var val = window.prompt("教研笔记：要点、结论、待办", R.notes || "");
+    if (val === null) return;
+    R.notes = val.trim(); save(); render();
+  };
+  var rd = v.querySelectorAll("[data-delrs]");
+  for (var b2=0;b2<rd.length;b2++) rd[b2].onclick = function(){
+    delItem(cls().research, +this.getAttribute("data-delrs"), "教研");
+  };
+  /* 资源库 */
+  on("addLb", function(){
+    var t = (document.getElementById("lbTitle").value || "").trim();
+    if (!t) return;
+    if (!cls().resources) cls().resources = [];
+    cls().resources.push({ title:t, type:document.getElementById("lbType").value,
+      intro:(document.getElementById("lbIntro").value||"").trim(),
+      url:(document.getElementById("lbUrl").value||"").trim(), sample:false });
+    save(); render();
+  });
+  var ld = v.querySelectorAll("[data-dellb]");
+  for (var b3=0;b3<ld.length;b3++) ld[b3].onclick = function(){
+    delItem(cls().resources, +this.getAttribute("data-dellb"), "资源");
+  };
+  /* AI 助手复制 */
+  var cp = v.querySelectorAll("[data-copy]");
+  for (var b4=0;b4<cp.length;b4++) cp[b4].onclick = function(){
+    var i = +this.getAttribute("data-copy"), src = document.getElementById("copySrc" + i), btn = this;
+    if (!src) return;
+    src.style.position = "static"; src.style.left = "0"; src.select();
+    try { document.execCommand("copy"); btn.textContent = "已复制"; }
+    catch (e) { btn.textContent = "请手动复制"; }
+    setTimeout(function(){ src.style.position = "absolute"; src.style.left = "-9999px"; btn.textContent = "复制这段"; }, 900);
+  };
+  /* 学生表导出 / 导入 */
+  on("exportStu", function(){
+    var rows = [["学号","姓名","标签","考勤"]];
+    students().forEach(function(s){ rows.push([s.id, s.name, s.tag || "", s.attend]); });
+    downloadCSV(CFG.subject + "_" + cls().name + "_学生名单.csv", rows);
+  });
+  on("importStu", function(){ var el = document.getElementById("stuFile"); el && el.click(); });
+  var sf = document.getElementById("stuFile");
+  if (sf) sf.onchange = function(e){
+    var f = e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      var rows = parseCSV(r.result), added = 0;
+      for (var i=0;i<rows.length;i++){
+        var id = rows[i][0];
+        if (!id || id === "学号") continue;
+        if (students().some(function(x){ return x.id === id; })) continue;
+        students().push({ id:id, name:rows[i][1] || id + "号", tag:rows[i][2] || "", attend:"present", sample:false });
+        added++;
+      }
+      save(); render();
+      window.alert("导入完成，新增 " + added + " 名学生");
+    };
+    r.readAsText(f, "utf-8");
+  };
+  /* 成绩导出 */
+  on("exportScore", function(){
+    var rows = [["学号","题型","得分","满分"]];
+    cls().scores.forEach(function(x){ rows.push([x.student, x.type, x.score, x.full]); });
+    downloadCSV(CFG.subject + "_" + cls().name + "_成绩.csv", rows);
+  });
+  /* 回收站 */
+  var tr = v.querySelectorAll("[data-restore]");
+  for (var b5=0;b5<tr.length;b5++) tr[b5].onclick = function(){
+    var i = +this.getAttribute("data-restore"), it = state.db.trash[i].item, kind = state.db.trash[i].kind;
+    var map = { "备课":"lessons", "作业":"homework", "知识库":"kb", "默写":"dictation", "教研":"research", "资源":"resources" };
+    var key = map[kind];
+    if (key){ if (!cls()[key]) cls()[key] = []; cls()[key].push(it); }
+    state.db.trash.splice(i,1); save(); render();
+  };
+  on("clearTrash", function(){
+    if (!window.confirm("清空回收站？清空后无法恢复。")) return;
+    state.db.trash = []; save(); render();
+  });
+
+}
+
+function toTrash(kind, item){
+  if (!state.db.trash) state.db.trash = [];
+  state.db.trash.push({ kind: kind, item: item, at: Date.now() });
+}
+function delItem(arr, i, kind){
+  var it = arr.splice(i, 1)[0];
+  toTrash(kind, it); save(); render();
+}
+function csvCell(v){
+  var s = String(v == null ? "" : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function downloadCSV(name, rows){
+  var text = rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n");
+  var blob = new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+function parseCSV(text){
+  return text.replace(/^\ufeff/, "").split(/\r?\n/).filter(function(l){ return l.trim(); })
+    .map(function(l){ return l.split(",").map(function(c){ return c.replace(/^"|"$/g, "").trim(); }); });
+}
+function on(id, fn){ var el = document.getElementById(id); if (el) el.onclick = fn; }
+
+function openOverlay(){
+  var ov = document.getElementById("overlay");
+  ov.classList.add("show");
+  state.sec = 0;
+  document.getElementById("timer").textContent = "00:00";
+  document.getElementById("pickName").textContent = "准备点名";
+  var names = students().map(function(s){ return s.name; });
+  if (!names.length) names = ["暂无学生"];
+  state.tick = setInterval(function(){
+    document.getElementById("pickName").textContent = names[Math.floor(Math.random()*names.length)];
+  }, 80);
+  document.getElementById("btnStop").textContent = "停止";
+}
+function closeOverlay(){
+  document.getElementById("overlay").classList.remove("show");
+  if (state.tick) clearInterval(state.tick);
+  if (state.timerId) clearInterval(state.timerId);
+  state.tick = null; state.timerId = null;
+}
+
+document.getElementById("side").addEventListener("click", function(e){
+  var a = e.target.closest("a"); if (!a) return;
+  e.preventDefault(); state.view = a.getAttribute("data-v"); render();
+});
+document.getElementById("classSel").addEventListener("change", function(){
+  state.cur = +this.value; render();
+});
+document.getElementById("btnStop").onclick = function(){
+  if (state.tick){ clearInterval(state.tick); state.tick = null; this.textContent = "重新点名"; }
+  else {
+    var names = students().map(function(s){return s.name;});
+    if (!names.length) names = ["暂无学生"];
+    state.tick = setInterval(function(){
+      document.getElementById("pickName").textContent = names[Math.floor(Math.random()*names.length)];
+    }, 80);
+    this.textContent = "停止";
+  }
+};
+document.getElementById("btnTimer").onclick = function(){
+  if (state.timerId){ clearInterval(state.timerId); state.timerId = null; this.textContent = "开始计时"; return; }
+  this.textContent = "暂停计时";
+  state.timerId = setInterval(function(){
+    state.sec++;
+    document.getElementById("timer").textContent = pad(Math.floor(state.sec/60)) + ":" + pad(state.sec%60);
+  }, 1000);
+};
+document.getElementById("btnClose").onclick = closeOverlay;
+document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeOverlay(); });
+document.getElementById("today").textContent = new Date().toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric",weekday:"long"});
+document.getElementById("kbLabel").textContent = TERMS.kb;
+document.getElementById("dictLabel").textContent = TERMS.dictation;
+
+state.db = load();
+if (!state.db.classes || !state.db.classes.length) state.db = initDB();
+if (state.cur >= state.db.classes.length) state.cur = 0;
+save();
+render();
+</script>
+</body>
+</html>
